@@ -902,7 +902,7 @@ if not DEMO_MODE:
 masthead(week, is_open, now_str=now_str)
 st.info(
     "**Demo Mode** — Sample data with 9 fictional associates and past schedules. "
-    "Google sign-in for employees, invidial views, and Gmail notification features turned off."
+    "Google sign-in for employees, invidial views, and Gmail notification features turned off. "
     "To explore Manager tools, use password: `123`"
 )
 
