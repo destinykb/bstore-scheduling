@@ -360,7 +360,7 @@ def _date_str_adapter(week_label: str, day_name: str) -> str:
 # ---------------------------------------------------------
 # Dialogs
 # ---------------------------------------------------------
-@st.dialog("Edit name tag")
+@st.dialog("Edit Name Tag")
 def edit_name_tag_dialog(emp_name: str):
     prefs = st.session_state.employee_prefs.get(
         emp_name, {"color": BARNARD_BLUE, "emoji": ""}
@@ -1137,30 +1137,31 @@ with tab1:
 # TAB 2: Availability
 # ---------------------------------------------------------
 with tab2:
-    if not st.session_state.employees:
-        st.info("No employees have been added yet. Ask a manager to add staff in **Manager → Store settings**.")
-    else:
-        col1, col2, to_col, spacer, pcol1, pcol2, pcol3 = st.columns([1.3, 1.4, 0.9, 0.8, 0.45, 0.65, 1.0])
-        with col1:
-            if lock_to_self:
-                emp_name = current_user_name
-                st.markdown(
-                    f"<div style='font-size:0.875rem; color:#475569; margin-bottom:4px;'>Your Name</div>"
-                    f"<div style='font-weight:600; color:{NAVY}; padding:6px 0;'>{emp_name}</div>",
-                    unsafe_allow_html=True,
-                )
-            else:
-                emp_name = st.selectbox("Your Name", st.session_state.employees)
-        with col2:
-            selected_week = st.selectbox("Select Week", WEEKS_2027,
-                                         index=WEEKS_2027.index(st.session_state.active_week))
-        with to_col:
-            st.markdown("<div style='height:28px;'></div>", unsafe_allow_html=True)
-            if st.button("Time Off Notice", use_container_width=True, key="open_time_off"):
-                time_off_dialog(emp_name)  # keep the variable name your file already uses
-
-            if st.button("Edit name tag", use_container_width=True, key="open_edit_name_tag"):
-                edit_name_tag_dialog(emp_name)  # match that exact same variable name
+    col1, col2, to_col, tag_col = st.columns([1.3, 1.4, 0.9, 0.9])
+    with col1:
+        if lock_to_self:
+            emp_name = current_user_name
+            st.markdown(
+                f"<div style='font-size:0.875rem; color:#475569; margin-bottom:4px;'>Your Name</div>"
+                f"<div style='font-weight:600; color:{NAVY}; padding:6px 0;'>{emp_name}</div>",
+                unsafe_allow_html=True,
+            )
+        else:
+            emp_name = st.selectbox("Your Name", st.session_state.employees)
+    with col2:
+        selected_week = st.selectbox(
+            "Select Week",
+            WEEKS_2027,
+            index=WEEKS_2027.index(st.session_state.active_week),
+        )
+    with to_col:
+        st.markdown("<div style='height:28px;'></div>", unsafe_allow_html=True)
+        if st.button("Time Off Notice", use_container_width=True, key="open_time_off"):
+            time_off_dialog(emp_name)
+    with tag_col:
+        st.markdown("<div style='height:28px;'></div>", unsafe_allow_html=True)
+        if st.button("Edit name tag", use_container_width=True, key="open_edit_name_tag"):
+            edit_name_tag_dialog(emp_name)
 
         if selected_week not in st.session_state.availability:
             st.session_state.availability[selected_week] = build_empty_availability(
