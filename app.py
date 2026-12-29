@@ -1156,11 +1156,11 @@ with tab2:
                                          index=WEEKS_2027.index(st.session_state.active_week))
         with to_col:
             st.markdown("<div style='height:28px;'></div>", unsafe_allow_html=True)
-                if st.button("Time Off Notice", use_container_width=True, key="open_time_off"):
-                    time_off_dialog(emp_name)  # keep the variable name your file already uses
+            if st.button("Time Off Notice", use_container_width=True, key="open_time_off"):
+                time_off_dialog(emp_name)  # keep the variable name your file already uses
 
-                if st.button("Edit name tag", use_container_width=True, key="open_edit_name_tag"):
-                    edit_name_tag_dialog(emp_name)  # match that exact same variable name
+            if st.button("Edit name tag", use_container_width=True, key="open_edit_name_tag"):
+                edit_name_tag_dialog(emp_name)  # match that exact same variable name
 
         if selected_week not in st.session_state.availability:
             st.session_state.availability[selected_week] = build_empty_availability(
