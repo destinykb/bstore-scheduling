@@ -26,9 +26,7 @@ from schedule_utils import (
     is_block_within_hours,
     is_slot_open,
     overlap_minutes,
-    to_minutes,
-    promote_due_pending_partials,
-    _partial_cutoff_dt
+    to_minutes
 )
 from ui_blocks import (
     render_assignments_html,
@@ -538,42 +536,6 @@ def manage_shifts_dialog(
                 set_toast(f"Dropped {len(dropped_labels)} shift(s) for {act_emp}.")
                 st.rerun()
 
-                # --- Pending partial requests for this employee ---
-            my_pending = [
-                (idx, r)
-                for idx, r in enumerate(st.session_state.schedules.get(week_label, {}).get("pending_partials", []))
-                if r["emp"] == act_emp
-            ]
-            if my_pending:
-                st.divider()
-                st.markdown("**Pending partial shift requests**")
-                for idx, req in my_pending:
-                    c_txt, c_btn = st.columns([3.2, 1.0])
-                    with c_txt:
-                        cutoff_dt = _partial_cutoff_dt(get_day_date_obj, week_label, req["day"], NY_TZ)
-                        st.caption(
-                            f"**{req['day']} ({_date_str_adapter(week_label, req['day'])}) {req['shift']} {req['sub_label']}** "
-                            f"— auto-confirms {cutoff_dt.strftime('%a, %b %-d at 9:00 PM')}"
-                        )
-                    with c_btn:
-                        if st.button("Cancel", key=f"cancel_pp_{week_label}_{idx}", use_container_width=True):
-                            sched_obj = st.session_state.schedules[week_label]
-                            sched_obj["pending_partials"] = [
-                                r for i, r in enumerate(sched_obj.get("pending_partials", [])) if i != idx
-                            ]
-                            log_self_change(
-                                week_label,
-                                f"**{act_emp}** canceled pending partial request for **{req['day']} {req['shift']} {req['sub_label']}**",
-                            )
-                            safe_save(
-                                storage.save_schedule,
-                                week_label,
-                                sched_obj,
-                                err_prefix="Canceled locally, Google Sheets save failed",
-                            )
-                            set_toast(f"Canceled pending request for {req['day']} {req['shift']}.")
-                            st.rerun()
-
     with d_tab2:
         def _has_open_gap(slot: list[dict]) -> bool:
             """True if the block has fewer than 2 people OR someone is only working a partial sub_label."""
@@ -662,23 +624,9 @@ def manage_shifts_dialog(
                 st.error(f"Picking these up would put you at **{projected_hrs:.1f} hrs** (over the 15-hr weekly limit).")
 
             cur_slot = assignments.get(claim_choices[0], []) if len(claim_choices) == 1 else []
-            is_partial_on_empty = False
-            if len(claim_choices) == 1 and claim_choices[0] in partial_overrides:
-                cc_only = claim_choices[0]
-                cutoff_dt = _partial_cutoff_dt(get_day_date_obj, week_label, cc_only[0], NY_TZ)
-                now_ny_dlg = get_now()
-                has_existing_partial = any(bool(it.get("sub_label")) for it in cur_slot)
-                if not has_existing_partial and len(cur_slot) == 0 and now_ny_dlg < cutoff_dt:
-                    is_partial_on_empty = True
-                    st.info(
-                        f"Because this full shift is currently open, your partial request will stay **pending until "
-                        f"{cutoff_dt.strftime('%a, %b %-d at 9:00 PM')}**. If no one claims the full shift by then, "
-                        f"it will be confirmed automatically."
-                    )
-
-            btn_label = "Submit pending partial request" if is_partial_on_empty else "Confirm pickup"
+            btn_label = "Confirm pickup"
             confirm_claim = st.checkbox(
-                f"Confirm {'submitting request for' if is_partial_on_empty else 'picking up'} {len(claim_choices)} selected shift(s)",
+                f"Confirm picking up {len(claim_choices)} selected shift(s)",
                 key="dlg_claim_confirm_v2",
                 disabled=not claim_choices or over_limit,
             )
@@ -691,10 +639,8 @@ def manage_shifts_dialog(
                 latest_assignments = _reload_latest_week(week_label)
                 latest_hrs = _emp_week_hours(act_emp, latest_assignments, cfg["open_days"])
                 pending_clean = st.session_state.schedules[week_label].setdefault("pending_clean_keys", [])
-                pending_partials = st.session_state.schedules[week_label].setdefault("pending_partials", [])
                 clean_key_val = st.session_state.schedules[week_label].get("clean_key")
                 picked_labels = []
-                requested_labels = []
                 skipped = []
 
                 for cc in claim_choices:
@@ -719,52 +665,38 @@ def manage_shifts_dialog(
                         continue
 
                     # Full open shift + partial pickup before 9 PM night before → pending request
-                    if cc in partial_overrides and is_partial_on_empty:
-                        pending_partials.append({
-                            "emp": act_emp,
-                            "day": cc[0],
-                            "shift": cc[1],
-                            "sub_label": sub_lbl,
-                            "created_at": datetime.datetime.now(NY_TZ).isoformat(),
-                        })
                         requested_labels.append(
                             f"{cc[0]} ({_date_str_adapter(week_label, cc[0])}) {cc[1]} {sub_lbl}")
                         continue
 
                     # Instant pickup (full shift OR filling a gap OR after 9 PM cutoff)
                     needs_clean = list(cc) in pending_clean or (
-                            clean_key_val is not None and cc == tuple(clean_key_val))
+                            clean_key_val is not None and cc == tuple(clean_key_val)
+                    )
                     slot.append({"emp": act_emp, "sub_label": sub_lbl, "is_clean": needs_clean})
                     latest_hrs += blk_hrs
-
-                    # If someone took the FULL shift, clear any pending partial requests for that slot
-                    if not sub_lbl:
-                        st.session_state.schedules[week_label]["pending_partials"] = [
-                            r for r in pending_partials if not (r["day"] == cc[0] and r["shift"] == cc[1])
-                        ]
 
                     if needs_clean and list(cc) in pending_clean:
                         pending_clean.remove(list(cc))
                     clean_note = " (cleaning)" if needs_clean else ""
+                    partial_tag = f" {sub_lbl} [Partial]" if sub_lbl else ""
                     picked_labels.append(
-                        f"{cc[0]} ({_date_str_adapter(week_label, cc[0])}) {cc[1]} {sub_lbl}{clean_note}".replace(
-                            "  ", " "))
+                        f"{cc[0]} ({_date_str_adapter(week_label, cc[0])}) {cc[1]}{partial_tag}{clean_note}"
+                    )
 
                 if skipped:
                     st.warning(f"Skipped unavailable shift(s): {', '.join(skipped)}")
-                if not picked_labels and not requested_labels:
+                if not picked_labels:
                     st.rerun()
 
-                if picked_labels:
-                    log_self_change(week_label, f"**{act_emp}** picked up **{', '.join(picked_labels)}**")
-                if requested_labels:
-                    log_self_change(week_label,
-                                    f"**{act_emp}** requested partial shift (pending until 9 PM night before): **{', '.join(requested_labels)}**")
-
-                safe_save(storage.save_schedule, week_label, st.session_state.schedules[week_label],
-                          err_prefix="Updated locally, Google Sheets save failed")
-                set_toast(
-                    "Pending partial request submitted." if requested_labels and not picked_labels else f"Picked up {len(picked_labels)} shift(s) for {act_emp}.")
+                log_self_change(week_label, f"**{act_emp}** picked up **{', '.join(picked_labels)}**")
+                safe_save(
+                    storage.save_schedule,
+                    week_label,
+                    st.session_state.schedules[week_label],
+                    err_prefix="Updated locally, Google Sheets save failed",
+                )
+                set_toast(f"Picked up {len(picked_labels)} shift(s) for {act_emp}.")
                 st.rerun()
     with d_tab3:
         my_shifts = [
@@ -913,16 +845,6 @@ if "db_loaded" not in st.session_state:
         st.session_state.schedules, st.session_state.employees
     )
     st.session_state.db_loaded = True
-    promoted_partials = promote_due_pending_partials(
-        st.session_state.schedules, get_day_date_obj, NY_TZ
-    )
-    for wk_lbl, req in promoted_partials:
-        log_self_change(
-            wk_lbl,
-            f"**{req['emp']}**'s pending partial for **{req['day']} {req['shift']} {req['sub_label']}** was auto-confirmed at 9 PM cutoff.",
-        )
-        safe_save(storage.save_schedule, wk_lbl, st.session_state.schedules[wk_lbl],
-                  err_prefix="Auto-confirmed locally, Google Sheets save failed")
     st.session_state.active_week = get_default_active_week(
         WEEKS_2027, WEEKS_2027_MAP, st.session_state.schedules, NY_TZ
     )
