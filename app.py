@@ -1156,7 +1156,6 @@ with tab2:
                                          index=WEEKS_2027.index(st.session_state.active_week))
         with to_col:
             st.markdown("<div style='height:28px;'></div>", unsafe_allow_html=True)
-            with to_col2:
                 if st.button("Time Off Notice", use_container_width=True, key="open_time_off"):
                     time_off_dialog(emp_name)  # keep the variable name your file already uses
 
