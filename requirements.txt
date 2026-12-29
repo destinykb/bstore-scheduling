@@ -1,0 +1,10 @@
+streamlit
+gspread
+google-auth
+ortools
+pandas
+altair
+Authlib
+httpx
+pandas-stubs
+pip
