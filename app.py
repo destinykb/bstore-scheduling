@@ -86,6 +86,22 @@ st.markdown(
             border-radius: 10px;
         }
         @media (max-width: 640px) {
+            .bstore-checklists {
+                font-size: 0.82rem;
+                line-height: 1.3;
+            }
+            .bstore-checklists h3, .bstore-checklists h4 {
+                font-size: 0.92rem;
+                margin-bottom: 4px;
+            }
+            .bstore-checklists ul, .bstore-checklists ol {
+                padding-left: 16px;
+                margin-top: 4px;
+                margin-bottom: 6px;
+            }
+            .bstore-checklists li {
+                margin-bottom: 3px;
+            }
             /* Keep the top-left "Shift" header pinned above scrolled day headers */
             .gcal-table th:first-child {
                 position: sticky;
