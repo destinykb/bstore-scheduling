@@ -1003,7 +1003,7 @@ with tab1:
     cfg = get_week_config(active_week)
     sched_data = st.session_state.schedules.get(active_week)
     assignments = sched_data["assignments"] if sched_data else {}
-    now_ny = datetime.datetime.now(NY_TZ)
+    now_ny = get_now()
 
     c_focus, c_manage = st.columns([4.2, 1.2])
     with c_focus:
@@ -1256,7 +1256,7 @@ with tab2:
 # ---------------------------------------------------------
 with tab3:
     st.subheader("Past Schedules")
-    today_date = datetime.datetime.now(NY_TZ).date()
+    today_date = get_now().date()
     past_weeks = [
         w for w in st.session_state.schedules.keys()
         if get_week_config(w)["open_days"]

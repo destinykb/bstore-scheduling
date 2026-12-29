@@ -122,50 +122,6 @@ def get_open_shift_blocks(assignments: dict, open_days: list[str], cfg: dict, sh
         if is_block_within_hours(cfg, d, b_start_s, b_end_s) and not assignments.get((d, b_label))
     ]
 
-
-def find_next_shift(
-    emp_name: str,
-    now_ny: datetime.datetime,
-    week_label: str,
-    assignments: dict,
-    open_days: list[str],
-    shift_groups: list,
-    get_day_date_obj_fn,
-    ny_tz,
-) -> dict | None:
-    for d in open_days:
-        d_obj = get_day_date_obj_fn(week_label, d)
-        for b_label, b_start_s, b_end_s, _ in shift_groups:
-            b_start, b_end = to_minutes(b_start_s), to_minutes(b_end_s)
-            block_items = assignments.get((d, b_label), [])
-            for it in block_items:
-                if it["emp"] != emp_name:
-                    continue
-                a, b = item_range(it, b_start, b_end)
-                start_dt = datetime.datetime.combine(d_obj, datetime.time(a // 60, a % 60), tzinfo=ny_tz)
-                end_dt = datetime.datetime.combine(d_obj, datetime.time(b // 60, b % 60), tzinfo=ny_tz)
-                if end_dt > now_ny:
-                    days_away = (d_obj - now_ny.date()).days
-                    if start_dt <= now_ny < end_dt:
-                        when_str = "right now"
-                    elif days_away <= 0:
-                        when_str = "today"
-                    elif days_away == 1:
-                        when_str = "tomorrow"
-                    else:
-                        when_str = f"in {days_away} days"
-                    return {
-                        "day": d,
-                        "date_str": d_obj.strftime("%b %-d"),
-                        "range_str": f"{fmt_american_compact(a)}–{fmt_american_compact(b)}",
-                        "is_now": start_dt <= now_ny < end_dt,
-                        "is_clean": bool(it.get("is_clean")),
-                        "coworkers": [other["emp"] for other in block_items if other["emp"] != emp_name],
-                        "when_str": when_str,
-                    }
-    return None
-
-
 def df_to_block_assignments(
     schedule_df: pd.DataFrame,
     open_days: list[str],
