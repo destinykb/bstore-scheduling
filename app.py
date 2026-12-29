@@ -360,6 +360,46 @@ def _date_str_adapter(week_label: str, day_name: str) -> str:
 # ---------------------------------------------------------
 # Dialogs
 # ---------------------------------------------------------
+@st.dialog("Edit name tag")
+def edit_name_tag_dialog(emp_name: str):
+    prefs = st.session_state.employee_prefs.get(
+        emp_name, {"color": BARNARD_BLUE, "emoji": ""}
+    )
+
+    col1, col2 = st.columns(2)
+    with col1:
+        new_color = st.color_picker(
+            "Pill color", value=prefs.get("color", BARNARD_BLUE), key="tag_dlg_color"
+        )
+    with col2:
+        cur_emoji = prefs.get("emoji", "")
+        e_idx = EMOJI_OPTIONS.index(cur_emoji) if cur_emoji in EMOJI_OPTIONS else 0
+        new_emoji = st.selectbox("Emoji", EMOJI_OPTIONS, index=e_idx, key="tag_dlg_emoji")
+
+    # Live preview pill
+    preview_text = f"{new_emoji} {emp_name}".strip() if new_emoji else emp_name
+    st.markdown(
+        f"""
+        <div style="margin: 12px 0;">
+            <span style="font-size:0.85rem; color:#64748B; margin-right:8px;">Preview:</span>
+            <span class="emp-chip" style="background-color:{new_color}; color:#FFFFFF; font-size:0.95rem; padding:5px 12px;">
+                {preview_text}
+            </span>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+
+    if st.button("Save name tag", type="primary", use_container_width=True, key="tag_dlg_save"):
+        st.session_state.employee_prefs[emp_name] = {"color": new_color, "emoji": new_emoji}
+        if hasattr(storage, "save_employee_prefs"):
+            safe_save(
+                storage.save_employee_prefs,
+                st.session_state.employee_prefs,
+                err_prefix="Saved locally, Google Sheets save failed",
+            )
+        set_toast(f"Updated name tag for {emp_name}.")
+        st.rerun()
 @st.dialog("Edit schedule")
 def manage_schedule_dialog(week_label: str, cfg: dict, target_sched: dict, target_label: str):
     st.caption(f"Editing **{target_label}** schedule for **{week_label}**")
@@ -1124,19 +1164,8 @@ with tab2:
                 st.session_state.employees, ALL_DAYS, len(SLOT_LABELS)
             )
 
-        prefs = st.session_state.employee_prefs.setdefault(emp_name, {"color": BARNARD_BLUE, "emoji": ""})
-        with pcol1:
-            chosen_color = st.color_picker("Color", value=prefs["color"], key=f"color_{emp_name}")
-        with pcol2:
-            cur_emoji_idx = EMOJI_OPTIONS.index(prefs["emoji"]) if prefs["emoji"] in EMOJI_OPTIONS else 0
-            chosen_emoji = st.selectbox("Emoji", EMOJI_OPTIONS, index=cur_emoji_idx, key=f"emoji_{emp_name}")
-        with pcol3:
-            preview_label = f"{chosen_emoji} {emp_name}".strip()
-            st.markdown(
-                f"<div style='margin-top:28px; text-align:right;'>"
-                f"<span class='emp-chip preview-chip' style='background-color:{chosen_color};'>{preview_label}</span></div>",
-                unsafe_allow_html=True,
-            )
+        if st.button("Edit name tag", key="open_edit_name_tag"):
+            edit_name_tag_dialog(act_emp)  # pass whichever variable holds the current employee
         st.session_state.employee_prefs[emp_name] = {"color": chosen_color, "emoji": chosen_emoji}
 
         current_avail = st.session_state.availability[selected_week]
