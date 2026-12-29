@@ -672,11 +672,6 @@ def manage_shifts_dialog(
                         skipped.append(f"{cc[0]} {cc[1]} (over 15 hrs)")
                         continue
 
-                    # Full open shift + partial pickup before 9 PM night before → pending request
-                        requested_labels.append(
-                            f"{cc[0]} ({_date_str_adapter(week_label, cc[0])}) {cc[1]} {sub_lbl}")
-                        continue
-
                     # Instant pickup (full shift OR filling a gap OR after 9 PM cutoff)
                     needs_clean = list(cc) in pending_clean or (
                             clean_key_val is not None and cc == tuple(clean_key_val)
