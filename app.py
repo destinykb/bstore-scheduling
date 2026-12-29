@@ -195,11 +195,11 @@ DEFAULT_PREFS = {
 }
 ALL_DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
 DEFAULT_OPEN_DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri"]
-DEFAULT_STAFF = ["Alex", "Maya", "Jordan", "Priya", "Sam", "Elena", "Devon", "Chloe", "Marcus"]
+DEFAULT_STAFF = ["Alex", "Maya", "Jordan", "Priya", "Sam", "Elena", "Isabelle", "Chloe", "Esha"]
 
 DEFAULT_CLEANING_HISTORY = {
     "Alex": 2, "Maya": 2, "Jordan": 1, "Priya": 1,
-    "Sam": 1, "Elena": 1, "Devon": 1, "Chloe": 1, "Marcus": 0,
+    "Sam": 1, "Elena": 1, "Isabelle": 1, "Chloe": 1, "Esha": 0,
 }
 
 SLOT_LABELS = [
