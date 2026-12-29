@@ -1,6 +1,7 @@
 """Left-aligned B-Store masthead with logo and live open/closed chip."""
 import base64
 from pathlib import Path
+import streamlit as st
 
 LOGO = base64.b64encode((Path(__file__).parent / "millie.png").read_bytes()).decode()
 
