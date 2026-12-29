@@ -1166,7 +1166,6 @@ with tab2:
 
         if st.button("Edit name tag", key="open_edit_name_tag"):
             edit_name_tag_dialog(act_emp)  # pass whichever variable holds the current employee
-        st.session_state.employee_prefs[emp_name] = {"color": chosen_color, "emoji": chosen_emoji}
 
         current_avail = st.session_state.availability[selected_week]
         cfg = get_week_config(selected_week)
