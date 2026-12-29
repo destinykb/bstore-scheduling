@@ -68,7 +68,7 @@ st.markdown(
             transform: scale(1.03);
             font-weight: 700;
             position: relative;
-            z-index: 2;
+            z-index: 1;
         }
         .viewing-as-banner {
             font-size: 1.08rem;
@@ -85,27 +85,50 @@ st.markdown(
         .gcal-wrapper {
             overflow-x: auto;
             -webkit-overflow-scrolling: touch;
+            border-radius: 10px;
         }
         @media (max-width: 640px) {
-            .gcal-table th {
-                font-size: 0.88rem;
-                padding: 10px 8px;
+            /* Keep the top-left "Shift" header pinned above scrolled day headers */
+            .gcal-table th:first-child {
+                position: sticky;
+                left: 0;
+                z-index: 4;
+                background: #FFFFFF;
+                box-shadow: 2px 0 6px -2px rgba(20, 33, 92, 0.10);
             }
+            .gcal-table th {
+                font-size: 0.85rem;
+                padding: 10px 8px;
+                white-space: nowrap;
+            }
+            /* Pin time column above glowing name pills + add subtle edge shadow */
             .gcal-table td.shift-col {
-                font-size: 0.82rem;
+                font-size: 0.78rem;
                 padding: 10px 8px;
                 position: sticky;
                 left: 0;
                 background: #FFFFFF;
-                z-index: 1;
+                z-index: 3;
+                box-shadow: 2px 0 6px -2px rgba(20, 33, 92, 0.10);
+            }
+            /* Prevent day columns from squishing too narrowly on small screens */
+            .gcal-table td:not(.shift-col) {
+                min-width: 112px;
+                padding: 8px 6px;
             }
             .emp-chip {
-                font-size: 0.75rem;
+                font-size: 0.74rem;
                 padding: 3px 7px;
+                white-space: nowrap;
+            }
+            /* Slightly tighter glow scale on mobile so pills don't clip cell borders */
+            .emp-chip.glow-chip {
+                transform: scale(1.01);
             }
             .viewing-as-banner {
                 margin-top: 8px;
-                font-size: 0.98rem;
+                font-size: 0.92rem;
+                padding: 8px 12px;
             }
             .bs-mast {
                 flex-wrap: wrap;
