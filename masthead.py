@@ -1,15 +1,8 @@
 """Left-aligned B-Store masthead with logo and live open/closed chip."""
 import base64
 from pathlib import Path
-import streamlit as st
 
-_logo_path = Path(__file__).parent / "millie.png"
-if "LOGO_BASE64" in st.secrets:
-    LOGO = st.secrets["LOGO_BASE64"]
-elif _logo_path.exists():
-    LOGO = base64.b64encode(_logo_path.read_bytes()).decode()
-else:
-    LOGO = ""
+LOGO = base64.b64encode((Path(__file__).parent / "millie.png").read_bytes()).decode()
 
 CSS = """<style>
 .bs-mast { display: flex; align-items: center; gap: 22px; flex-wrap: wrap;
