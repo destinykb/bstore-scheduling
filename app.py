@@ -180,7 +180,7 @@ NAVY = "#14215C"
 
 NY_TZ = ZoneInfo("America/New_York")
 
-EMOJI_OPTIONS = ["", "🐒", "📚", "🐻", "💙", "🌟", "🩵", "🎨", "🌸", "🌿", "✨", "🍵", "🧸", "🎵", "😴", "🤓", "😛", "😊", "💵", "🌹"]
+EMOJI_OPTIONS = ["", "😄", "🐒", "📚", "🫣", "🐻", "💙", "🌟", "🩵", "🎨", "🌸", "🌿", "✨", "🍵", "🧸", "🎵", "😴", "❤️", "🤓", "😛", "😊", "💵", "🌹", "😭", "💸"]
 
 DEFAULT_PREFS = {
     "Alex":   {"color": "#2D45AE", "emoji": ""},
@@ -189,9 +189,9 @@ DEFAULT_PREFS = {
     "Priya":  {"color": "#6B46C1", "emoji": "✨"},
     "Sam":    {"color": "#B83280", "emoji": "🎧"},
     "Elena":  {"color": "#0987A0", "emoji": "📚"},
-    "Devon":  {"color": "#D69E2E", "emoji": "🌟"},
+    "Isabelle":  {"color": "#D69E2E", "emoji": "🌟"},
     "Chloe":  {"color": "#C53030", "emoji": "🎨"},
-    "Marcus": {"color": "#4A5568", "emoji": "🍵"},
+    "Esha": {"color": "#4A5568", "emoji": "🍵"},
 }
 ALL_DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
 DEFAULT_OPEN_DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri"]
