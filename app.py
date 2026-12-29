@@ -953,6 +953,10 @@ is_manager = False
 if not DEMO_MODE:
     if not st.user.is_logged_in:
         masthead(week, is_open, now_str=now_str)
+        st.info(
+            "**Demo Mode** — Sample data with 9 fictional associates and past schedules. "
+            "To explore Manager tools, use password: `123`"
+        )
         st.markdown("### Sign in to B-Store Schedule")
         st.caption("Use your Google account to view shifts, update availability, or manage the store.")
         if st.button("Sign in with Google", type="primary"):
