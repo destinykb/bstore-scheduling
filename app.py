@@ -155,21 +155,21 @@ st.markdown(
     unsafe_allow_html=True,
 )
 def get_default_active_week(weeks: list[str], weeks_map: dict, schedules: dict, ny_tz) -> str:
-    today = datetime.datetime.now(ny_tz).date()
-
-    # 3. Otherwise, fall back to the most recently published week (or first week in the list)
-    if schedules:
-        return max(schedules.keys(), key=lambda w: weeks_map.get(w, datetime.date.min))
-    # 2. Otherwise, if there's an upcoming week (e.g., before the semester starts), use the first one
-    for w in weeks:
-        start = weeks_map.get(w)
-        if start and start > today:
-            return w
+    today = get_now().date()
     # 1. If today falls inside a week in WEEKS_2027, use that week
     for w in weeks:
         start = weeks_map.get(w)
         if start and start <= today <= start + datetime.timedelta(days=6):
             return w
+    # 2. Otherwise, if there's an upcoming week (e.g., before the semester starts), use the first one
+    for w in weeks:
+        start = weeks_map.get(w)
+        if start and start > today:
+            return w
+    # 3. Otherwise, fall back to the most recently published week (or first week in the list)
+    if schedules:
+        return max(schedules.keys(), key=lambda w: weeks_map.get(w, datetime.date.min))
+
     return weeks[0]
 # ---------------------------------------------------------
 # Constants & Defaults
@@ -179,6 +179,11 @@ LIGHT_BLUE = "#9BB1F2"
 NAVY = "#14215C"
 
 NY_TZ = ZoneInfo("America/New_York")
+DEMO_MODE = True  # only True on the demo branch
+DEMO_NOW = datetime.datetime(2027, 1, 25, 14, 0, tzinfo=NY_TZ)  # Mon, Jan 25, 2027 · 2:00 PM
+
+def get_now() -> datetime.datetime:
+    return DEMO_NOW if DEMO_MODE else datetime.datetime.now(NY_TZ)
 
 EMOJI_OPTIONS = ["", "🐒", "📚", "🐻", "💙", "🌟", "🩵", "🎨", "🌸", "🌿", "✨", "🍵", "🧸", "🎵", "😴", "🤓", "😛", "😊", "💵", "🌹"]
 
@@ -298,7 +303,7 @@ def get_overlapping_time_off(week_label: str) -> list[dict]:
 
 
 def log_self_change(week_label: str, message: str) -> None:
-    now_str = datetime.datetime.now(NY_TZ).strftime("%b %-d, %-I:%M %p")
+    now_str = get_now().strftime("%b %-d, %-I:%M %p")
     log_list = st.session_state.self_changes_log.setdefault(week_label, [])
     log_list.append(f"[{now_str}] {message}")
     try:
@@ -661,7 +666,7 @@ def manage_shifts_dialog(
             if len(claim_choices) == 1 and claim_choices[0] in partial_overrides:
                 cc_only = claim_choices[0]
                 cutoff_dt = _partial_cutoff_dt(get_day_date_obj, week_label, cc_only[0], NY_TZ)
-                now_ny_dlg = datetime.datetime.now(NY_TZ)
+                now_ny_dlg = get_now()
                 has_existing_partial = any(bool(it.get("sub_label")) for it in cur_slot)
                 if not has_existing_partial and len(cur_slot) == 0 and now_ny_dlg < cutoff_dt:
                     is_partial_on_empty = True
@@ -930,7 +935,7 @@ if st.session_state.pending_toast:
 # ---------------------------------------------------------
 # Store Open Check & Authentication Gate
 # ---------------------------------------------------------
-now = datetime.datetime.now(NY_TZ)
+now = get_now()
 week = st.session_state.active_week
 cfg = get_week_config(week)
 mins = now.hour * 60 + now.minute
