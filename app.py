@@ -741,9 +741,10 @@ def manage_shifts_dialog(
                     if needs_clean and list(cc) in pending_clean:
                         pending_clean.remove(list(cc))
                     clean_note = " (cleaning)" if needs_clean else ""
+                    partial_tag = f" {sub_lbl} [Partial]" if sub_lbl else ""
                     picked_labels.append(
-                        f"{cc[0]} ({_date_str_adapter(week_label, cc[0])}) {cc[1]} {sub_lbl}{clean_note}".replace(
-                            "  ", " "))
+                        f"{cc[0]} ({_date_str_adapter(week_label, cc[0])}) {cc[1]}{partial_tag}{clean_note}"
+                    )
 
                 if skipped:
                     st.warning(f"Skipped unavailable shift(s): {', '.join(skipped)}")
