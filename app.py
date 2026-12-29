@@ -652,6 +652,14 @@ def manage_shifts_dialog(
                         ps, pe = partial_overrides[cc]
                         blk_hrs = (pe - ps) / 60.0
                         sub_lbl = f"({fmt_american_compact(ps)}–{fmt_american_compact(pe)})"
+                    elif st.session_state.get("dlg_claim_partial_toggle") and len(claim_choices) == 1:
+                        ps = st.session_state.get("dlg_p_start")
+                        pe = st.session_state.get("dlg_p_end")
+                        if ps is not None and pe is not None and pe > ps:
+                            blk_hrs = (pe - ps) / 60.0
+                            sub_lbl = f"({fmt_american_compact(ps)}–{fmt_american_compact(pe)})"
+                        else:
+                            sub_lbl = ""
                     else:
                         blk_hrs = next(
                             (to_minutes(b_end_s) - to_minutes(b_start_s)) / 60.0
