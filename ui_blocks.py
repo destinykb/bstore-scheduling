@@ -1,5 +1,6 @@
 import streamlit as st
 import datetime
+from theme import item_range
 from schedule_utils import (
     fmt_american_compact,
     get_day_bounds,
@@ -260,8 +261,9 @@ def render_assignments_html(
     get_day_date_obj_fn,
     ny_tz,
     focus_emp: str | None = None,
+    today: datetime.date | None = None,
 ) -> str:
-    today_date = datetime.datetime.now(ny_tz).date()
+    today_date = today or datetime.datetime.now(ny_tz).date()
 
     html = ['<div class="gcal-wrapper"><table class="gcal-table"><thead><tr><th>Shift</th>']
     for day in open_days:
@@ -317,9 +319,25 @@ def render_assignments_html(
                     f'<span class="emp-chip{glow_cls}" style="background-color:{bg}; color:{fg};">'
                     f"{emoji_prefix}{emp}{sub}{clean_tag}</span>"
                 )
-            if len(raw_items) < 2:
-                open_label = f"+ Open{sub_note}" if (eff_start != b_start or eff_end != b_end) else "+ Open"
-                chips.append(f'<span class="open-spot-chip">{open_label}</span>')
+            spans = []
+            for it in raw_items:
+                label = str(it.get("sub_label", ""))
+                if label and not label.startswith("@"):
+                    spans.append(item_range(it, b_start, b_end))
+                else:
+                    spans.append((eff_start, eff_end))
+            points = sorted({eff_start, eff_end,
+                             *(t for span in spans for t in span if eff_start < t < eff_end)})
+            gaps = []
+            for a, b in zip(points, points[1:]):
+                if sum(s <= a and e >= b for s, e in spans) < 2:
+                    if gaps and gaps[-1][1] == a:
+                        gaps[-1][1] = b
+                    else:
+                        gaps.append([a, b])
+            for a, b in gaps:
+                when = "" if (a, b) == (b_start, b_end) else f" ({fmt_american_compact(a)}–{fmt_american_compact(b)})"
+                chips.append(f'<span class="open-spot-chip">+ Open{when}</span>')
 
             cell_cls = today_cls.strip()
             html.append(f'<td class="{cell_cls}">{"".join(chips)}</td>')

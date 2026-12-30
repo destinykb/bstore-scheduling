@@ -34,6 +34,8 @@ def _read_kv_tab(tab_name: str) -> dict:
 
 def _write_kv_row(tab_name: str, key: str, value_obj) -> None:
     """Updates an existing key row or appends a new one."""
+    if str(st.secrets.get("DEMO_MODE", False)).strip().lower() == "true":
+        return
     ws = get_spreadsheet().worksheet(tab_name)
     payload = json.dumps(value_obj)
     keys = ws.col_values(1)

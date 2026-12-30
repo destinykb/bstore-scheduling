@@ -178,12 +178,12 @@ st.markdown(
             }
 
             /* Destructive styling for Clear Week button */
-                .clear-week-wrap button {
+                .st-key-clear_week button {
                  color: #B91C1C !important;
                 border: 1px solid #FCA5A5 !important;
                 background: #FEF2F2 !important;
             }
-            .clear-week-wrap button:hover:not(:disabled) {
+            .st-key-clear_week button:hover:not(:disabled) {
                 border-color: #DC2626 !important;
                 background: #FEE2E2 !important;
             }
@@ -216,7 +216,8 @@ LIGHT_BLUE = "#9BB1F2"
 NAVY = "#14215C"
 
 NY_TZ = ZoneInfo("America/New_York")
-DEMO_MODE = True  # only True on the demo branch
+_raw_demo = st.secrets.get("DEMO_MODE", False)
+DEMO_MODE = str(_raw_demo).strip().lower() == "true"
 DEMO_NOW = datetime.datetime(2027, 1, 25, 14, 0, tzinfo=NY_TZ)  # Mon, Jan 25, 2027 · 2:00 PM
 
 def get_now() -> datetime.datetime:
@@ -395,10 +396,10 @@ def edit_name_tag_dialog(emp_name: str):
 
     if st.button("Save name tag", type="primary", use_container_width=True, key="tag_dlg_save"):
         st.session_state.employee_prefs[emp_name] = {"color": new_color, "emoji": new_emoji}
-        if hasattr(storage, "save_employee_prefs"):
-            safe_save(
-                storage.save_employee_prefs,
-                st.session_state.employee_prefs,
+        safe_save(
+            storage.save_employee_pref,
+            emp_name,
+            {"color": new_color, "emoji": new_emoji},
                 err_prefix="Saved locally, Google Sheets save failed",
             )
         set_toast(f"Updated name tag for {emp_name}.")
@@ -518,7 +519,7 @@ def manage_shifts_dialog(
 
     def _reload_latest_week(wk: str) -> dict:
         try:
-            fresh_all = storage.load_all_schedules()
+            fresh_all = None if DEMO_MODE else storage.load_all_schedules()
             if fresh_all and wk in fresh_all:
                 st.session_state.schedules[wk] = fresh_all[wk]
         except Exception:
@@ -951,8 +952,6 @@ is_open = any(
     for d in cfg["open_days"]
 )
 
-_raw_demo = st.secrets.get("DEMO_MODE", True)
-DEMO_MODE = _raw_demo if isinstance(_raw_demo, bool) else str(_raw_demo).strip().lower() == "true"
 MANAGER_EMAILS = [e.strip().lower() for e in st.secrets.get("MANAGER_EMAILS", [])]
 
 current_user_email = None
@@ -984,7 +983,7 @@ if not DEMO_MODE:
 masthead(week, is_open, now_str=now_str)
 st.info(
     "**Demo Mode** — Sample data with 9 fictional associates and past schedules. "
-    "Google sign-in for employees, invidial views, and Gmail notification features turned off. "
+    "Google sign-in for employees, individual views, and Gmail notification features turned off. "
     "To explore Manager tools, use password: `123`"
 )
 
@@ -1055,7 +1054,7 @@ with tab1:
         st.markdown(
             render_assignments_html(
                 assignments, cfg["open_days"], active_week, cfg, SHIFT_GROUPS,
-                st.session_state.employee_prefs, BARNARD_BLUE, get_day_date_obj, NY_TZ, focus_emp=focus_emp,
+                st.session_state.employee_prefs, BARNARD_BLUE, get_day_date_obj, NY_TZ, focus_emp=focus_emp, today=get_now().date(),
             ),
             unsafe_allow_html=True,
         )
@@ -1239,7 +1238,6 @@ with tab2:
             storage.save_availability(selected_week, emp_name, emp_slots)
             if hasattr(storage, "save_availability_ranges"):
                 storage.save_availability_ranges(selected_week, week_ranges)
-            storage.save_employee_pref(emp_name, {"color": chosen_color, "emoji": chosen_emoji})
             set_toast(f"Saved availability for {emp_name} ({selected_week}).")
             st.rerun()
         except Exception as e:
@@ -1369,7 +1367,7 @@ with tab4:
                     st.caption(f"Missing availability for **{mgr_week}**: {', '.join(missing_emps)}")
                 with rem_c2:
                     if st.button("Send Availability Reminders", use_container_width=True,
-                        key="mgr_send_reminders_btn"):
+                        key="mgr_send_reminders_btn", disabled=DEMO_MODE):
                         try:
                             sent, skipped = send_availability_reminders(
                                 mgr_week, missing_emps, st.session_state.employee_emails
@@ -1526,9 +1524,8 @@ with tab4:
                             set_toast(f"Deleted draft for {mgr_week}.")
                             st.rerun()
                     elif mgr_week in st.session_state.schedules:
-                        confirm_clear = st.checkbox("Confirm clear", key=f"confirm_clear_{mgr_week}")
-                        st.markdown('<div class="clear-week-wrap">', unsafe_allow_html=True)
-                        if st.button("Clear Week", use_container_width=True, disabled=not confirm_clear):
+                        if st.button("Clear Week", key="clear_week", use_container_width=True,
+                                     disabled=not st.session_state.get(f"confirm_clear_{mgr_week}", False)):
                             try:
                                 storage.delete_schedule(mgr_week)
                                 st.session_state.schedules.pop(mgr_week, None)
@@ -1545,7 +1542,7 @@ with tab4:
                                 st.rerun()
                             except Exception as e:
                                 st.error(f"Could not clear {mgr_week} from Google Sheets: {e}")
-                        st.markdown("</div>", unsafe_allow_html=True)
+                        st.checkbox("Confirm clear", key=f"confirm_clear_{mgr_week}")
 
                 # --- Preview & Analytics ---
                 if target_sched:
