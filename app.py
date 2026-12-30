@@ -1592,30 +1592,31 @@ with tab4:
                     st.altair_chart(grouped_chart, use_container_width=True)
                 else:
                     st.info(f"No schedule for **{mgr_week}** yet. Click **Auto-Schedule** above to generate a draft.")
-        # --- Store settings ---
-        with mtab_settings:
-            st.markdown("##### Store Days & Hours")
-            updated_days = st.multiselect("Open Days this Week", ALL_DAYS, default=cfg["open_days"])
-            updated_hours = cfg.get("hours", {d: ("10:00", "16:30") for d in ALL_DAYS}).copy()
-            if updated_days:
-                st.caption("Adjust store hours for selected week.")
-                cols = st.columns(min(len(updated_days), 4))
-                for i, day in enumerate(updated_days):
-                    cur_open, cur_close = updated_hours.get(day, ("10:00", "16:30"))
-                    with cols[i % len(cols)]:
-                        st.markdown(f"**{day} · {_date_str_adapter(mgr_week, day)}**")
-                        o_time = st.selectbox(f"{day} Open", MASTER_SLOTS, index=MASTER_SLOTS.index(cur_open) if cur_open in MASTER_SLOTS else 4, key=f"open_{mgr_week}_{day}")
-                        c_time = st.selectbox(f"{day} Close", MASTER_SLOTS, index=MASTER_SLOTS.index(cur_close) if cur_close in MASTER_SLOTS else 17, key=f"close_{mgr_week}_{day}")
-                        updated_hours[day] = (o_time, c_time)
+                # --- Store settings ---
+                with mtab_settings:
+                    st.markdown("##### Store Days & Hours")
+                    updated_days = st.multiselect("Open Days this Week", ALL_DAYS, default=cfg["open_days"])
+                    updated_days = [d for d in ALL_DAYS if d in updated_days]  # keep Mon → Fri order
+                    updated_hours = cfg.get("hours", {d: ("10:00", "16:30") for d in ALL_DAYS}).copy()
+                    if updated_days:
+                        st.caption("Adjust store hours for selected week.")
+                        cols = st.columns(len(updated_days))
+                        for i, day in enumerate(updated_days):
+                            cur_open, cur_close = updated_hours.get(day, ("10:00", "16:30"))
+                            with cols[i]:
+                                st.markdown(f"**{day} · {_date_str_adapter(mgr_week, day)}**")
+                                o_time = st.selectbox(f"{day} Open", MASTER_SLOTS, index=MASTER_SLOTS.index(cur_open) if cur_open in MASTER_SLOTS else 4, key=f"open_{mgr_week}_{day}")
+                                c_time = st.selectbox(f"{day} Close", MASTER_SLOTS, index=MASTER_SLOTS.index(cur_close) if cur_close in MASTER_SLOTS else 17, key=f"close_{mgr_week}_{day}")
+                                updated_hours[day] = (o_time, c_time)
 
-            updated_notes = st.text_area("Weekly Notes (shown on Schedule tab)", value=cfg["notes"])
+                    updated_notes = st.text_area("Weekly Notes (shown on Schedule tab)", value=cfg["notes"])
 
-            if st.button("Save Week Settings", type="primary"):
-                live_cfg = {"open_days": updated_days, "hours": updated_hours, "notes": updated_notes}
-                st.session_state.week_configs[mgr_week] = live_cfg
-                st.session_state.active_week = mgr_week
-                safe_save(storage.save_week_config, mgr_week, live_cfg, ok_msg=f"Saved settings for {mgr_week}.", err_prefix="Updated locally, Google Sheets save failed")
-                st.rerun()
+                    if st.button("Save Week Settings", type="primary"):
+                        live_cfg = {"open_days": updated_days, "hours": updated_hours, "notes": updated_notes}
+                        st.session_state.week_configs[mgr_week] = live_cfg
+                        st.session_state.active_week = mgr_week
+                        safe_save(storage.save_week_config, mgr_week, live_cfg, ok_msg=f"Saved settings for {mgr_week}.", err_prefix="Updated locally, Google Sheets save failed")
+                        st.rerun()
 
             st.divider()
             st.markdown("##### Manage Staff Roster")
