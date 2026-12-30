@@ -2,6 +2,9 @@
 
 A Python and Streamlit web application built to replace a manual Google Doc scheduling workflow for a 9-person campus store team. It models existing store assignment rules into one-click auto-scheduling with Google OR-Tools and centralizes availability, shift changes, and manager controls in a single mobile-friendly interface.
 
+## Live Demo
+* https://bstore-schedule-demo.streamlit.app/
+
 <img width="1720" height="1508" alt="F8F1E7E8-C08E-4525-8E81-81782FEAAE0C_1_201_a" src="https://github.com/user-attachments/assets/ae34d592-0066-42a4-9ff1-c75cffcccccf" />
 
 ## Key Features
@@ -25,6 +28,3 @@ A Python and Streamlit web application built to replace a manual Google Doc sche
 * **Optimization Engine:** Google OR-Tools
 * **Data Persistence:** Google Sheets API (`storage.py`)
 * **UI & Styling:** Custom CSS (`ui_blocks.py`) for responsive desktop and mobile layouts
-
-## Live Demo
-* https://bstore-schedule-demo.streamlit.app/
