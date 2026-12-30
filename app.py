@@ -1094,7 +1094,7 @@ with tab2:
             time_off_dialog(emp_name)
     with tag_col:
         st.markdown("<div style='height:28px;'></div>", unsafe_allow_html=True)
-        if st.button("Edit name tag", use_container_width=True, key="open_edit_name_tag"):
+        if st.button("Edit Name Tag", use_container_width=True, key="open_edit_name_tag"):
             edit_name_tag_dialog(emp_name)
 
     if selected_week not in st.session_state.availability:
