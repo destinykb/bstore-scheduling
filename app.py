@@ -1163,153 +1163,153 @@ with tab2:
         if st.button("Edit name tag", use_container_width=True, key="open_edit_name_tag"):
             edit_name_tag_dialog(emp_name)
 
-        if selected_week not in st.session_state.availability:
-            st.session_state.availability[selected_week] = build_empty_availability(
-                st.session_state.employees, ALL_DAYS, len(SLOT_LABELS)
-            )
+    if selected_week not in st.session_state.availability:
+        st.session_state.availability[selected_week] = build_empty_availability(
+            st.session_state.employees, ALL_DAYS, len(SLOT_LABELS)
+        )
 
-        current_avail = st.session_state.availability[selected_week]
-        cfg = get_week_config(selected_week)
-        open_days = cfg["open_days"]
-        cur_w_idx = WEEKS_2027.index(selected_week)
+    current_avail = st.session_state.availability[selected_week]
+    cfg = get_week_config(selected_week)
+    open_days = cfg["open_days"]
+    cur_w_idx = WEEKS_2027.index(selected_week)
 
-        copy_col1, copy_col2, copy_col3 = st.columns([2.2, 1.2, 1.0])
-        with copy_col1:
-            st.caption("Enter all of your open windows for the week. Make sure to save after making any changes.")
-        with copy_col2:
-            if cur_w_idx > 0:
-                prev_week = WEEKS_2027[cur_w_idx - 1]
-                if st.button(f"Copy from {prev_week.replace('Week of ', '')}", use_container_width=True):
-                    prev_avail = st.session_state.availability.get(prev_week, {})
-                    for d in ALL_DAYS:
-                        for s_i in range(len(SLOT_LABELS)):
-                            current_avail[(emp_name, d, s_i)] = prev_avail.get((emp_name, d, s_i), False)
-                    prev_ranges = st.session_state.availability_ranges.get(prev_week, {}).get(emp_name, {})
-                    st.session_state.availability_ranges.setdefault(selected_week, {})[emp_name] = {d: list(w) for d, w
-                                                                                                    in
-                                                                                                    prev_ranges.items()}
-                    st.session_state.avail_copy_ver += 1
-                    set_toast(f"Copied {emp_name}'s availability from {prev_week}.")
-                    st.rerun()
-        with copy_col3:
-            save_clicked_top = st.button("Save Changes", type="primary", use_container_width=True, key="save_avail_top")
+    copy_col1, copy_col2, copy_col3 = st.columns([2.2, 1.2, 1.0])
+    with copy_col1:
+        st.caption("Enter all of your open windows for the week. Make sure to save after making any changes.")
+    with copy_col2:
+        if cur_w_idx > 0:
+            prev_week = WEEKS_2027[cur_w_idx - 1]
+            if st.button(f"Copy from {prev_week.replace('Week of ', '')}", use_container_width=True):
+                prev_avail = st.session_state.availability.get(prev_week, {})
+                for d in ALL_DAYS:
+                    for s_i in range(len(SLOT_LABELS)):
+                        current_avail[(emp_name, d, s_i)] = prev_avail.get((emp_name, d, s_i), False)
+                prev_ranges = st.session_state.availability_ranges.get(prev_week, {}).get(emp_name, {})
+                st.session_state.availability_ranges.setdefault(selected_week, {})[emp_name] = {d: list(w) for d, w
+                                                                                                in
+                                                                                                prev_ranges.items()}
+                st.session_state.avail_copy_ver += 1
+                set_toast(f"Copied {emp_name}'s availability from {prev_week}.")
+                st.rerun()
+    with copy_col3:
+        save_clicked_top = st.button("Save Changes", type="primary", use_container_width=True, key="save_avail_top")
 
-        week_ranges = st.session_state.availability_ranges.setdefault(selected_week, {})
-        emp_ranges = week_ranges.setdefault(emp_name, {})
-        day_cols = st.columns(len(open_days))
-        new_emp_ranges: dict[str, list[tuple[int, int]]] = {}
+    week_ranges = st.session_state.availability_ranges.setdefault(selected_week, {})
+    emp_ranges = week_ranges.setdefault(emp_name, {})
+    day_cols = st.columns(len(open_days))
+    new_emp_ranges: dict[str, list[tuple[int, int]]] = {}
 
-        for d_idx, day in enumerate(open_days):
-            date_str = _date_str_adapter(selected_week, day)
-            time_opts = get_15min_options(cfg, day)
-            saved_day = emp_ranges.get(day, [])
-            v_suffix = f"{emp_name}_{selected_week}_{day}_v{st.session_state.avail_copy_ver}"
+    for d_idx, day in enumerate(open_days):
+        date_str = _date_str_adapter(selected_week, day)
+        time_opts = get_15min_options(cfg, day)
+        saved_day = emp_ranges.get(day, [])
+        v_suffix = f"{emp_name}_{selected_week}_{day}_v{st.session_state.avail_copy_ver}"
 
-            with day_cols[d_idx]:
-                with st.container(border=True):
-                    st.markdown(f"<div class='avail-day-header'>{day} · {date_str}</div>", unsafe_allow_html=True)
-                    if len(time_opts) < 2:
-                        st.caption("Closed")
-                        new_emp_ranges[day] = []
-                        continue
+        with day_cols[d_idx]:
+            with st.container(border=True):
+                st.markdown(f"<div class='avail-day-header'>{day} · {date_str}</div>", unsafe_allow_html=True)
+                if len(time_opts) < 2:
+                    st.caption("Closed")
+                    new_emp_ranges[day] = []
+                    continue
 
-                    cnt_key = f"win_cnt_{v_suffix}"
-                    if cnt_key not in st.session_state:
-                        st.session_state[cnt_key] = max(1, min(len(saved_day), 4)) if saved_day else 1
+                cnt_key = f"win_cnt_{v_suffix}"
+                if cnt_key not in st.session_state:
+                    st.session_state[cnt_key] = max(1, min(len(saved_day), 4)) if saved_day else 1
 
-                    is_avail = st.toggle("Available", value=bool(saved_day), key=f"rng_on_{v_suffix}")
-                    day_windows: list[tuple[int, int]] = []
+                is_avail = st.toggle("Available", value=bool(saved_day), key=f"rng_on_{v_suffix}")
+                day_windows: list[tuple[int, int]] = []
 
-                    if is_avail:
-                        num_windows = st.session_state[cnt_key]
-                        for w_i in range(num_windows):
-                            if num_windows > 1:
-                                st.markdown(f"<div class='avail-shift-group'>Slot {w_i + 1}</div>", unsafe_allow_html=True)
-                            def_s = saved_day[w_i][0] if w_i < len(saved_day) and saved_day[w_i][0] in time_opts[:-1] else time_opts[0]
-                            def_e = saved_day[w_i][1] if w_i < len(saved_day) and saved_day[w_i][1] in time_opts else time_opts[-1]
-                            s_val = st.selectbox("From", time_opts[:-1], index=time_opts[:-1].index(def_s), format_func=fmt_american_ampm, key=f"rng_s_{w_i}_{v_suffix}")
-                            valid_e = [t for t in time_opts if t > s_val]
-                            e_val = st.selectbox("Until", valid_e, index=valid_e.index(def_e) if def_e in valid_e else len(valid_e) - 1, format_func=fmt_american_ampm, key=f"rng_e_{w_i}_{v_suffix}")
-                            day_windows.append((s_val, e_val))
+                if is_avail:
+                    num_windows = st.session_state[cnt_key]
+                    for w_i in range(num_windows):
+                        if num_windows > 1:
+                            st.markdown(f"<div class='avail-shift-group'>Slot {w_i + 1}</div>", unsafe_allow_html=True)
+                        def_s = saved_day[w_i][0] if w_i < len(saved_day) and saved_day[w_i][0] in time_opts[:-1] else time_opts[0]
+                        def_e = saved_day[w_i][1] if w_i < len(saved_day) and saved_day[w_i][1] in time_opts else time_opts[-1]
+                        s_val = st.selectbox("From", time_opts[:-1], index=time_opts[:-1].index(def_s), format_func=fmt_american_ampm, key=f"rng_s_{w_i}_{v_suffix}")
+                        valid_e = [t for t in time_opts if t > s_val]
+                        e_val = st.selectbox("Until", valid_e, index=valid_e.index(def_e) if def_e in valid_e else len(valid_e) - 1, format_func=fmt_american_ampm, key=f"rng_e_{w_i}_{v_suffix}")
+                        day_windows.append((s_val, e_val))
 
-                        if num_windows < 4 and st.button("+ Add Slot", key=f"add_w_{v_suffix}", use_container_width=True):
-                            st.session_state[cnt_key] += 1
-                            st.rerun()
-                        if num_windows > 1 and st.button("Remove", key=f"rem_w_{v_suffix}", use_container_width=True):
-                            st.session_state[cnt_key] -= 1
-                            st.rerun()
-
-                    new_emp_ranges[day] = day_windows
-
-        if len(open_days) > 1:
-            with st.expander("Apply to other days", expanded=False):
-                ap_c1, ap_c2, ap_c3 = st.columns([1.2, 2.6, 1.2])
-                with ap_c1:
-                    src_day = st.selectbox("Copy from", open_days, key=f"ap_src_{emp_name}_{selected_week}")
-                with ap_c2:
-                    other_days = [d for d in open_days if d != src_day]
-                    target_days = st.multiselect("Apply to", other_days, default=other_days, key=f"ap_tgt_{emp_name}_{selected_week}")
-                with ap_c3:
-                    st.markdown("<div style='height:28px;'></div>", unsafe_allow_html=True)
-                    if st.button("Apply", key=f"ap_btn_{emp_name}_{selected_week}", use_container_width=True, disabled=not target_days):
-                        src_windows = list(new_emp_ranges.get(src_day, []))
-                        for td in target_days:
-                            td_opts = get_15min_options(cfg, td)
-                            if len(td_opts) < 2:
-                                emp_ranges[td] = []
-                                continue
-                            td_min, td_max = td_opts[0], td_opts[-1]
-                            emp_ranges[td] = [(max(s_m, td_min), min(e_m, td_max)) for s_m, e_m in src_windows if max(s_m, td_min) < min(e_m, td_max)]
-                        for d_k, w_list in new_emp_ranges.items():
-                            if d_k not in target_days:
-                                emp_ranges[d_k] = list(w_list)
-                        st.session_state.avail_copy_ver += 1
-                        set_toast(f"Applied {src_day}'s availability to {', '.join(target_days)}.")
+                    if num_windows < 4 and st.button("+ Add Slot", key=f"add_w_{v_suffix}", use_container_width=True):
+                        st.session_state[cnt_key] += 1
+                        st.rerun()
+                    if num_windows > 1 and st.button("Remove", key=f"rem_w_{v_suffix}", use_container_width=True):
+                        st.session_state[cnt_key] -= 1
                         st.rerun()
 
-        total_avail_hrs = sum((e_m - s_m) / 60.0 for windows in new_emp_ranges.values() for s_m, e_m in windows)
-        last_week_hrs = 0.0
-        if cur_w_idx > 0:
-            prev_wk = WEEKS_2027[cur_w_idx - 1]
-            prev_sched = st.session_state.schedules.get(prev_wk)
-            if prev_sched:
-                prev_cfg = get_week_config(prev_wk)
-                for d in prev_cfg["open_days"]:
-                    for b_label, b_start_s, b_end_s, _ in SHIFT_GROUPS:
-                        b_start, b_end = to_minutes(b_start_s), to_minutes(b_end_s)
-                        for it in prev_sched["assignments"].get((d, b_label), []):
-                            if it["emp"] == emp_name:
-                                a, b = item_range(it, b_start, b_end)
-                                last_week_hrs += (b - a) / 60.0
+                new_emp_ranges[day] = day_windows
 
-        def _fmt_hrs(val: float) -> str:
-            return f"{val:.2f}".rstrip("0").rstrip(".") + " hrs"
+    if len(open_days) > 1:
+        with st.expander("Apply to other days", expanded=False):
+            ap_c1, ap_c2, ap_c3 = st.columns([1.2, 2.6, 1.2])
+            with ap_c1:
+                src_day = st.selectbox("Copy from", open_days, key=f"ap_src_{emp_name}_{selected_week}")
+            with ap_c2:
+                other_days = [d for d in open_days if d != src_day]
+                target_days = st.multiselect("Apply to", other_days, default=other_days, key=f"ap_tgt_{emp_name}_{selected_week}")
+            with ap_c3:
+                st.markdown("<div style='height:28px;'></div>", unsafe_allow_html=True)
+                if st.button("Apply", key=f"ap_btn_{emp_name}_{selected_week}", use_container_width=True, disabled=not target_days):
+                    src_windows = list(new_emp_ranges.get(src_day, []))
+                    for td in target_days:
+                        td_opts = get_15min_options(cfg, td)
+                        if len(td_opts) < 2:
+                            emp_ranges[td] = []
+                            continue
+                        td_min, td_max = td_opts[0], td_opts[-1]
+                        emp_ranges[td] = [(max(s_m, td_min), min(e_m, td_max)) for s_m, e_m in src_windows if max(s_m, td_min) < min(e_m, td_max)]
+                    for d_k, w_list in new_emp_ranges.items():
+                        if d_k not in target_days:
+                            emp_ranges[d_k] = list(w_list)
+                    st.session_state.avail_copy_ver += 1
+                    set_toast(f"Applied {src_day}'s availability to {', '.join(target_days)}.")
+                    st.rerun()
 
-        kpi1, kpi2 = st.columns(2)
-        kpi1.metric("Hours Available This Week", _fmt_hrs(total_avail_hrs))
-        kpi2.metric("Hours Assigned Last Week", _fmt_hrs(last_week_hrs) if cur_w_idx > 0 else "—")
+    total_avail_hrs = sum((e_m - s_m) / 60.0 for windows in new_emp_ranges.values() for s_m, e_m in windows)
+    last_week_hrs = 0.0
+    if cur_w_idx > 0:
+        prev_wk = WEEKS_2027[cur_w_idx - 1]
+        prev_sched = st.session_state.schedules.get(prev_wk)
+        if prev_sched:
+            prev_cfg = get_week_config(prev_wk)
+            for d in prev_cfg["open_days"]:
+                for b_label, b_start_s, b_end_s, _ in SHIFT_GROUPS:
+                    b_start, b_end = to_minutes(b_start_s), to_minutes(b_end_s)
+                    for it in prev_sched["assignments"].get((d, b_label), []):
+                        if it["emp"] == emp_name:
+                            a, b = item_range(it, b_start, b_end)
+                            last_week_hrs += (b - a) / 60.0
 
-        if save_clicked_top:
-            emp_ranges.update(new_emp_ranges)
-            emp_slots = {}
-            for day in open_days:
-                windows = new_emp_ranges[day]
-                for s_idx in range(len(SLOT_LABELS)):
-                    s_start = 10 * 60 + s_idx * 30
-                    covered = is_slot_open(cfg, day, s_idx) and overlap_minutes(windows, s_start, s_start + 30) >= 15
-                    current_avail[(emp_name, day, s_idx)] = covered
-                    emp_slots[f"{day}_{s_idx}"] = covered
+    def _fmt_hrs(val: float) -> str:
+        return f"{val:.2f}".rstrip("0").rstrip(".") + " hrs"
 
-            st.session_state.submitted_by_week.setdefault(selected_week, set()).add(emp_name)
-            try:
-                storage.save_availability(selected_week, emp_name, emp_slots)
-                if hasattr(storage, "save_availability_ranges"):
-                    storage.save_availability_ranges(selected_week, week_ranges)
-                storage.save_employee_pref(emp_name, {"color": chosen_color, "emoji": chosen_emoji})
-                set_toast(f"Saved availability for {emp_name} ({selected_week}).")
-                st.rerun()
-            except Exception as e:
-                st.warning(f"Saved locally for this session, Google Sheets failed: {e}")
+    kpi1, kpi2 = st.columns(2)
+    kpi1.metric("Hours Available This Week", _fmt_hrs(total_avail_hrs))
+    kpi2.metric("Hours Assigned Last Week", _fmt_hrs(last_week_hrs) if cur_w_idx > 0 else "—")
+
+    if save_clicked_top:
+        emp_ranges.update(new_emp_ranges)
+        emp_slots = {}
+        for day in open_days:
+            windows = new_emp_ranges[day]
+            for s_idx in range(len(SLOT_LABELS)):
+                s_start = 10 * 60 + s_idx * 30
+                covered = is_slot_open(cfg, day, s_idx) and overlap_minutes(windows, s_start, s_start + 30) >= 15
+                current_avail[(emp_name, day, s_idx)] = covered
+                emp_slots[f"{day}_{s_idx}"] = covered
+
+        st.session_state.submitted_by_week.setdefault(selected_week, set()).add(emp_name)
+        try:
+            storage.save_availability(selected_week, emp_name, emp_slots)
+            if hasattr(storage, "save_availability_ranges"):
+                storage.save_availability_ranges(selected_week, week_ranges)
+            storage.save_employee_pref(emp_name, {"color": chosen_color, "emoji": chosen_emoji})
+            set_toast(f"Saved availability for {emp_name} ({selected_week}).")
+            st.rerun()
+        except Exception as e:
+            st.warning(f"Saved locally for this session, Google Sheets failed: {e}")
 
 # ---------------------------------------------------------
 # TAB 3: Archive
